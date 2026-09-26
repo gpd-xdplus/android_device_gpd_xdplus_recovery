@@ -1,0 +1,33 @@
+From: GPD XD+ TWRP device tree
+Subject: [PATCH] minuitwrp: fall back to a blocking modeset when a flip is refused
+
+On the mainline 6.12 kernel mediatek-drm is an atomic driver, and the legacy
+page flip minui issues right after its initial SetCrtc is refused with EBUSY
+while that commit is still in flight. drm_flip() then returned NULL and the
+caller dereferenced it, so recovery segfaulted and restarted every 5 s.
+Show the buffer with a blocking SetCrtc instead, and keep the draw surface
+if even that fails.
+
+diff --git a/minuitwrp/graphics_drm.cpp b/minuitwrp/graphics_drm.cpp
+index 2b94dda..4d0c5c0 100644
+--- a/minuitwrp/graphics_drm.cpp
++++ b/minuitwrp/graphics_drm.cpp
+@@ -489,8 +489,16 @@ static GRSurface* drm_flip(minui_backend* backend __unused) {
+     ret = drmModePageFlip(drm_fd, main_monitor_crtc->crtc_id,
+                           drm_surfaces[current_buffer]->fb_id, 0, NULL);
+     if (ret < 0) {
+-        printf("drmModePageFlip failed ret=%d\n", ret);
+-        return NULL;
++        /* Atomic drivers refuse a flip while the last commit is in flight;
++         * a blocking modeset shows the buffer regardless. */
++        ret = drmModeSetCrtc(drm_fd, main_monitor_crtc->crtc_id,
++                             drm_surfaces[current_buffer]->fb_id, 0, 0,
++                             &main_monitor_connector->connector_id, 1,
++                             &main_monitor_crtc->mode);
++        if (ret) {
++            printf("drmModePageFlip and drmModeSetCrtc failed ret=%d\n", ret);
++            return draw_buf;
++        }
+     }
+     current_buffer = 1 - current_buffer;
+     return draw_buf;

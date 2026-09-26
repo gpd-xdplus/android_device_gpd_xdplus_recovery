@@ -29,20 +29,19 @@ TARGET_2ND_CPU_VARIANT := cortex-a15
 TARGET_USES_64_BIT_BINDER := true
 
 # Kernel
-# Built out of the LineageOS tree (kernel/gpd/mt8176, 3.18.79) and copied in;
-# this tree does not build the kernel itself. See README.md.
-TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/Image.gz-dtb
+# Mainline 6.12 (src/kernel_mainline), copied in with its touch module; this
+# tree does not build the kernel itself. See README.md.
+TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/612/Image.gz-dtb
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
 
-# verified: matches the shipped recovery's boot header byte for byte
-# (kernel_addr 0x40080000, ramdisk_addr 0x49000000, page 2048, header v0).
-# The build appends buildvariant= itself; do not repeat it here. Keep this
-# short — the bootloader truncates the command line it passes on.
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2
+# The 6.12 boot image's layout: ramdisk at 0x55000000, tags at 0x54000000, clear
+# of the larger kernel. The build appends buildvariant= itself; keep this short,
+# the bootloader truncates the command line it passes on.
+BOARD_KERNEL_CMDLINE := mtk_wdt_early=15 printk.devkmsg=on panic=5 androidboot.selinux=permissive
 BOARD_KERNEL_BASE := 0x40078000
 BOARD_KERNEL_PAGESIZE := 2048
-BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x00008000 --ramdisk_offset 0x08f88000 \
-    --second_offset 0x00e88000 --tags_offset 0x0df88000 --header_version 0
+BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x00008000 --ramdisk_offset 0x14f88000 \
+    --second_offset 0x00e88000 --tags_offset 0x13f88000 --header_version 0
 
 # Partitions
 # The stock scatter declares boot and recovery as 0x4000000 each, but the live
@@ -61,7 +60,8 @@ BOARD_USES_RECOVERY_AS_BOOT := false
 BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
 
 # Recovery
-TARGET_RECOVERY_PIXEL_FORMAT := ABGR_8888
+# mediatek-drm scans out XBGR8888 but not the RGBA8888 that ABGR_8888 requests.
+TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/fstab.mt8173
 BOARD_SUPPRESS_SECURE_ERASE := true
 TARGET_INCREASES_COLDBOOT_TIMEOUT := true
@@ -95,17 +95,11 @@ BOARD_USE_FRAMEBUFFER_ALPHA_CHANNEL := true
 TARGET_DISABLE_TRIPLE_BUFFERING := false
 
 # ⚠️ TW_ROTATION rotates GRAPHICS ONLY — minuitwrp's touch path (events.cpp)
-# knows nothing about it and supports just SWAP_XY / FLIP_X / FLIP_Y. The input
-# transform therefore has to reproduce the rotation by hand.
-#
-# Derivation, so this is checkable rather than folklore. At TW_ROTATION 270,
-# gr_clip maps a screen point (sx,sy) onto panel pixel (sy, 1280-sx). The panel
-# is mounted 180 off, which at rotation 0 needed FLIP_X+FLIP_Y, i.e. panel_x =
-# 720-px and panel_y = 1280-py. Combining the two gives sx = py and
-# sy = 720-px — that is SWAP_XY followed by FLIP_Y, and no FLIP_X.
-RECOVERY_TOUCHSCREEN_SWAP_XY := true
-RECOVERY_TOUCHSCREEN_FLIP_Y := true
-# RECOVERY_TOUCHSCREEN_FLIP_X := true
+# knows nothing about it and supports just SWAP_XY / FLIP_X / FLIP_Y.
+# The 6.12 edt-ft5x06 driver already reports landscape screen coordinates
+# (x 0-1279 left to right, y 0-719 top to bottom, checked by corner taps), which
+# is the 1280x720 space gr_fb_width/height give at rotation 270: no transform.
+# (3.18's mtk-tpd reported panel-native portrait and needed SWAP_XY + FLIP_Y.)
 
 # Storage
 TW_INTERNAL_STORAGE_PATH := "/data/media"
@@ -136,7 +130,10 @@ TW_EXTERNAL_STORAGE_MOUNT_POINT := "external_sd"
 # twrp.fstab to claim that role before that fallback runs.
 # RECOVERY_SDCARD_ON_DATA is intentionally not defined here.
 TW_DEFAULT_EXTERNAL_STORAGE := true
-TARGET_USE_CUSTOM_LUN_FILE_PATH := /sys/class/android_usb/android0/f_mass_storage/lun/file
+
+# Mainline has no Android f_mtp, and TWRP's functionfs MTP never binds here:
+# it starts in mtp,adb and the gadget stays down. adb only.
+TW_EXCLUDE_MTP := true
 
 # Crypto. ⚠️ The old comment here claimed this device uses neither FDE nor FBE.
 # That was true of the shipped ROM and is no longer a safe assumption: FBE v1

@@ -19,3 +19,7 @@ PRODUCT_NAME := twrp_xdplus
 PRODUCT_BRAND := GPD
 PRODUCT_MODEL := XD Plus
 PRODUCT_MANUFACTURER := GPD
+
+# The 6.12 touch driver is a module; init.recovery.mt8173.rc loads it.
+PRODUCT_COPY_FILES += \
+    device/gpd/xdplus/prebuilt/612/edt-ft5x06.ko:$(TARGET_COPY_OUT_RECOVERY)/root/xd612/edt-ft5x06.ko
