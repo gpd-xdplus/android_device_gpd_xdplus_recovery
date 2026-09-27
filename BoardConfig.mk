@@ -168,3 +168,6 @@ TW_USE_TOOLBOX := true
 # devices; if TWRP misreads them as touch, blacklist them here by input device
 # name (see /proc/bus/input/devices on the running system).
 # TW_INPUT_BLACKLIST := "adc_js"
+
+# Recovery needs none of the system APEX images, and their loop mounts fail here.
+TW_EXCLUDE_APEX := true
