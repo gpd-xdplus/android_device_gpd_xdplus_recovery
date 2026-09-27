@@ -54,8 +54,10 @@ BOARD_HAS_LARGE_FILESYSTEM := true
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USES_MKE2FS := true
 
-# No A/B, no dynamic partitions, no recovery-as-boot.
-AB_OTA_UPDATER := false
+# Virtual A/B on the ROM: system_a/system_b in a launch-style super on the
+# physical system partition, slot read from misc (patch 0007). Boot is single.
+AB_OTA_UPDATER := true
+AB_OTA_PARTITIONS := system
 BOARD_USES_RECOVERY_AS_BOOT := false
 BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
 

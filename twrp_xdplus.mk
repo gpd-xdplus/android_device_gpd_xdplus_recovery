@@ -16,6 +16,9 @@ $(call inherit-product, vendor/twrp/config/common.mk)
 
 # Retrofit super on the system partition, named by the DTB.
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
+# Slot switching from the reboot menu; reads and writes bootloader_control in misc.
+PRODUCT_PACKAGES += \
+    android.hardware.boot@1.1-impl.recovery
 
 PRODUCT_DEVICE := xdplus
 PRODUCT_NAME := twrp_xdplus

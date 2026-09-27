@@ -1,0 +1,294 @@
+From 3c1c8d6e0b82bc87bdc6fedaf4736cd066b2b9d3 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Ant=C3=B3nio=20Sarmento?= <Keyaku@users.noreply.github.com>
+Date: Sun, 27 Sep 2026 15:43:48 +0100
+Subject: [PATCH] init: pick the A/B slot from misc, read-only in recovery
+ (TWRP patch 0007)
+
+The ROM's patch 0064 for the recovery: LK passes no slot, so when the device tree names the misc partition (slot_select_misc), first-stage init reads bootloader_control and exports the slot it would boot. Recovery only reads it; counting down tries is the ROM's job.
+
+Changes:
+- fs_mgr: `fs_mgr_select_slot_from_misc()` picks the highest-priority bootable slot from misc + 2 KiB and writes the suffix to `/dev/.slot_suffix`, without touching misc; `fs_mgr_get_slot_suffix()` falls back to that file
+- fs_mgr: a slot picked from misc means one physical super, so the super name gets no suffix; first-stage mount skips the metadata's own "super" block device
+- init: first stage calls the selection; second stage exports `ro.boot.slot_suffix`
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: Ia3088f753dd53f0b59bb234179f8f3ceb5cfb32f
+---
+ fs_mgr/fs_mgr.cpp                  |   5 +-
+ fs_mgr/fs_mgr_slotselect.cpp       | 141 +++++++++++++++++++++++++++++
+ fs_mgr/include_fstab/fstab/fstab.h |   4 +
+ init/first_stage_init.cpp          |   3 +
+ init/first_stage_mount.cpp         |   6 +-
+ init/property_service.cpp          |   6 ++
+ 6 files changed, 163 insertions(+), 2 deletions(-)
+
+diff --git a/fs_mgr/fs_mgr.cpp b/fs_mgr/fs_mgr.cpp
+index 728f26b..857232c 100644
+--- a/fs_mgr/fs_mgr.cpp
++++ b/fs_mgr/fs_mgr.cpp
+@@ -2121,7 +2121,10 @@ std::string fs_mgr_get_super_partition_name(int slot) {
+     std::string super_partition;
+     // The device tree too: LK leaves no room for this key on the command line.
+     if (fs_mgr_get_boot_config("super_partition", &super_partition)) {
+-        if (fs_mgr_get_slot_suffix().empty()) {
++        // A slot picked from misc means one physical super holding both slots.
++        std::string misc;
++        if (fs_mgr_get_slot_suffix().empty() ||
++            (fs_mgr_get_boot_config("slot_select_misc", &misc) && !misc.empty())) {
+             return super_partition;
+         }
+         std::string suffix;
+diff --git a/fs_mgr/fs_mgr_slotselect.cpp b/fs_mgr/fs_mgr_slotselect.cpp
+index 09c1b7e..41a0bac 100644
+--- a/fs_mgr/fs_mgr_slotselect.cpp
++++ b/fs_mgr/fs_mgr_slotselect.cpp
+@@ -14,15 +14,29 @@
+  * limitations under the License.
+  */
+ 
++#include <dirent.h>
++#include <endian.h>
++#include <errno.h>
++#include <fcntl.h>
+ #include <stdio.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <sys/sysmacros.h>
++#include <unistd.h>
+ 
++#include <memory>
+ #include <string>
+ 
++#include <android-base/file.h>
++#include <android-base/strings.h>
++#include <android-base/unique_fd.h>
++
+ #include "fs_mgr.h"
+ #include "fs_mgr_priv.h"
+ 
+ // Realistically, this file should be part of the android::fs_mgr namespace;
+ using namespace android::fs_mgr;
++using namespace std::string_literals;
+ 
+ // https://source.android.com/devices/tech/ota/ab/ab_implement#partitions
+ // All partitions that are A/B-ed should be named as follows (slots are always
+@@ -49,9 +63,136 @@ std::string fs_mgr_get_slot_suffix() {
+     std::string ab_suffix;
+ 
+     fs_mgr_get_boot_config("slot_suffix", &ab_suffix);
++    if (ab_suffix.empty()) {
++        android::base::ReadFileToString(kMiscSlotSuffixFile, &ab_suffix);
++    }
+     return ab_suffix;
+ }
+ 
++// A bootloader without A/B support never passes a slot. On such devices the
++// device tree names the misc partition (slot_select_misc) and first-stage init
++// plays the bootloader's part: it picks the slot from the bootloader_control
++// block that the boot control HAL keeps in misc, and counts down its tries.
++namespace {
++
++// Same layout as libboot_control's bootloader_control.
++struct SlotMetadata {
++    uint8_t priority : 4;
++    uint8_t tries_remaining : 3;
++    uint8_t successful_boot : 1;
++    uint8_t verity_corrupted : 1;
++    uint8_t reserved : 7;
++} __attribute__((packed));
++
++struct BootloaderControl {
++    char slot_suffix[4];
++    uint32_t magic;
++    uint8_t version;
++    uint8_t nb_slot : 3;
++    uint8_t recovery_tries_remaining : 3;
++    uint8_t merge_status : 3;
++    uint8_t reserved0[1];
++    SlotMetadata slot_info[4];
++    uint8_t reserved1[8];
++    uint32_t crc32_le;
++} __attribute__((packed));
++static_assert(sizeof(BootloaderControl) == 32, "bootloader_control is 32 bytes");
++
++constexpr uint32_t kBootCtrlMagic = 0x42414342;
++constexpr off_t kBootCtrlOffset = 2048;  // offsetof(bootloader_message_ab, slot_suffix)
++constexpr unsigned int kDefaultTries = 7;
++constexpr const char* kSlotSuffixes[] = {"_a", "_b", "_c", "_d"};
++constexpr char kMiscNode[] = "/dev/.slot_select_misc";
++
++uint32_t BootCtrlCrc(const BootloaderControl& c) {
++    uint32_t crc = ~0u;
++    auto p = reinterpret_cast<const uint8_t*>(&c);
++    for (size_t i = 0; i < offsetof(BootloaderControl, crc32_le); ++i) {
++        crc ^= p[i];
++        for (int j = 0; j < 8; ++j) crc = (crc >> 1) ^ ((crc & 1) ? 0xEDB88320 : 0);
++    }
++    return htole32(~crc);
++}
++
++bool FindPartitionDev(const std::string& name, dev_t* dev) {
++    std::unique_ptr<DIR, int (*)(DIR*)> dir(opendir("/sys/class/block"), closedir);
++    if (!dir) return false;
++    for (dirent* dp; (dp = readdir(dir.get())) != nullptr;) {
++        std::string uevent;
++        if (dp->d_name[0] == '.' ||
++            !android::base::ReadFileToString("/sys/class/block/"s + dp->d_name + "/uevent",
++                                             &uevent)) {
++            continue;
++        }
++        unsigned int major = 0, minor = 0;
++        bool match = false;
++        for (const auto& line : android::base::Split(uevent, "\n")) {
++            if (line == "PARTNAME=" + name) match = true;
++            sscanf(line.c_str(), "MAJOR=%u", &major);
++            sscanf(line.c_str(), "MINOR=%u", &minor);
++        }
++        if (match) {
++            *dev = makedev(major, minor);
++            return true;
++        }
++    }
++    return false;
++}
++
++}  // namespace
++
++bool fs_mgr_select_slot_from_misc() {
++    std::string misc, suffix;
++    if (!fs_mgr_get_boot_config("slot_select_misc", &misc) || misc.empty()) return false;
++    if (fs_mgr_get_boot_config("slot_suffix", &suffix) && !suffix.empty()) return false;
++
++    dev_t dev;
++    if (!FindPartitionDev(misc, &dev)) {
++        LERROR << "slot select: no partition named " << misc;
++        return false;
++    }
++    if (mknod(kMiscNode, S_IFBLK | 0600, dev) != 0 && errno != EEXIST) {
++        PERROR << "slot select: mknod " << kMiscNode;
++        return false;
++    }
++    android::base::unique_fd fd(open(kMiscNode, O_RDONLY | O_CLOEXEC));
++    BootloaderControl c;
++    if (fd < 0 || pread(fd, &c, sizeof(c), kBootCtrlOffset) != sizeof(c)) {
++        PERROR << "slot select: read " << misc;
++        return false;
++    }
++    if (c.magic != kBootCtrlMagic || c.crc32_le != BootCtrlCrc(c) || c.nb_slot < 1 ||
++        c.nb_slot > 4) {
++        // First boot, or misc lost it: slot a is the one that is there.
++        LINFO << "slot select: no valid bootloader_control, starting on slot a";
++        c = {};
++        c.magic = kBootCtrlMagic;
++        c.version = 1;
++        c.nb_slot = 2;
++        c.slot_info[0].priority = 15;
++        c.slot_info[0].tries_remaining = kDefaultTries;
++        c.slot_info[0].successful_boot = 1;
++    }
++
++    int best = -1;
++    for (int i = 0; i < c.nb_slot; ++i) {
++        const auto& s = c.slot_info[i];
++        if (s.priority == 0 || (!s.successful_boot && s.tries_remaining == 0)) continue;
++        if (best < 0 || s.priority > c.slot_info[best].priority) best = i;
++    }
++    if (best < 0) {
++        LERROR << "slot select: no bootable slot, trying slot a";
++        best = 0;
++    }
++    // Recovery only looks: booting it must not use up a slot's tries.
++    const auto& chosen = c.slot_info[best];
++    LINFO << "slot select: booting slot " << kSlotSuffixes[best] << " (tries left "
++          << static_cast<int>(chosen.tries_remaining) << ", successful "
++          << static_cast<int>(chosen.successful_boot) << ")";
++    return android::base::WriteStringToFile(kSlotSuffixes[best], kMiscSlotSuffixFile, 0644,
++                                            getuid(), getgid());
++}
++
+ // Updates |fstab| for slot_suffix. Returns true on success, false on error.
+ bool fs_mgr_update_for_slotselect(Fstab* fstab) {
+     std::string ab_suffix;
+diff --git a/fs_mgr/include_fstab/fstab/fstab.h b/fs_mgr/include_fstab/fstab/fstab.h
+index 736b904..826bbfd 100644
+--- a/fs_mgr/include_fstab/fstab/fstab.h
++++ b/fs_mgr/include_fstab/fstab/fstab.h
+@@ -24,6 +24,10 @@
+ #include <vector>
+ 
+ std::string fs_mgr_get_slot_suffix();
++// Where first-stage init leaves the slot it picked from misc (see below).
++inline constexpr char kMiscSlotSuffixFile[] = "/dev/.slot_suffix";
++// First-stage init only: pick the slot from misc when the device tree asks for it.
++bool fs_mgr_select_slot_from_misc();
+ std::string fs_mgr_get_other_slot_suffix();
+ 
+ namespace android {
+diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
+index f39fa71..12e3f89 100644
+--- a/init/first_stage_init.cpp
++++ b/init/first_stage_init.cpp
+@@ -34,6 +34,7 @@
+ #include <android-base/chrono_utils.h>
+ #include <android-base/file.h>
+ #include <android-base/logging.h>
++#include <fstab/fstab.h>
+ #include <modprobe/modprobe.h>
+ #include <private/android_filesystem_config.h>
+ 
+@@ -305,6 +306,8 @@ int FirstStageMain(int argc, char** argv) {
+         }
+     }
+ 
++    fs_mgr_select_slot_from_misc();
++
+     if (!DoFirstStageMount()) {
+         LOG(FATAL) << "Failed to mount required partitions early ...";
+     }
+diff --git a/init/first_stage_mount.cpp b/init/first_stage_mount.cpp
+index 8eb2f97..636bb50 100644
+--- a/init/first_stage_mount.cpp
++++ b/init/first_stage_mount.cpp
+@@ -308,10 +308,14 @@ bool FirstStageMount::InitRequiredDevices(std::set<std::string> devices) {
+ bool FirstStageMount::InitDmLinearBackingDevices(const android::fs_mgr::LpMetadata& metadata) {
+     std::set<std::string> devices;
+ 
++    // The metadata may call the super device "super" whatever its by-name name.
++    auto super_device = android::fs_mgr::GetMetadataSuperBlockDevice(metadata);
+     auto partition_names = android::fs_mgr::GetBlockDevicePartitionNames(metadata);
+     for (const auto& partition_name : partition_names) {
+         // The super partition was found in the earlier pass.
+-        if (partition_name == super_partition_name_) {
++        if (partition_name == super_partition_name_ ||
++            (super_device &&
++             partition_name == android::fs_mgr::GetBlockDevicePartitionName(*super_device))) {
+             continue;
+         }
+         devices.emplace(partition_name);
+diff --git a/init/property_service.cpp b/init/property_service.cpp
+index 2852f4f..54fa964 100644
+--- a/init/property_service.cpp
++++ b/init/property_service.cpp
+@@ -55,6 +55,7 @@
+ #include <android-base/stringprintf.h>
+ #include <android-base/strings.h>
+ #include <property_info_parser/property_info_parser.h>
++#include <fstab/fstab.h>
+ #include <property_info_serializer/property_info_serializer.h>
+ #include <selinux/android.h>
+ #include <selinux/label.h>
+@@ -1080,6 +1081,11 @@ void PropertyInit() {
+     // properties set in DT always have priority over the command-line ones.
+     ProcessKernelDt();
+     ProcessKernelCmdline();
++    // First-stage init picked the slot itself when the bootloader could not.
++    if (std::string slot; GetProperty("ro.boot.slot_suffix", "").empty() &&
++                          ReadFileToString(kMiscSlotSuffixFile, &slot)) {
++        InitPropertySet("ro.boot.slot_suffix", slot);
++    }
+ 
+     // Propagate the kernel variables to internal variables
+     // used by init as well as the current required properties.
+-- 
+2.55.0
+

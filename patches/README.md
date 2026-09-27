@@ -16,6 +16,7 @@ git -C <target-repo> apply --check --reverse <patch>
 | `0004-minuitwrp-drm-fall-back-to-a-blocking-modeset.patch` | `bootable/recovery` (TeamWin, `android-11`) | Branch `android-11-612` only: on the 6.12 kernel the first page flip is refused with EBUSY and minui crashed. |
 | `0005-system_core-fs_mgr-super-partition-from-device-tree.patch` | `system/core` (AOSP, `android-11`) | Branch `android-11-612` only: `fs_mgr_get_super_partition_name()` read `super_partition` from the command line only; the retrofit `super` on `system` is named in the DTB's `/firmware/android` because LK has no room on the command line. Same change as the ROM tree's `0060`. |
 | `0006-system_core-fs_mgr-map-logical-partitions-writable.patch` | `system/core` (AOSP, `android-11`) | Branch `android-11-612` only: logical partitions are mapped read-write whatever their metadata attribute, so recovery can edit the retrofit `system` in place as before. Same change as the ROM tree's `0062`. |
+| `0007-system_core-ab-slot-from-misc-read-only.patch` | `system/core` (AOSP, `android-11`) | Branch `android-11-612` only: the ROM tree's `0064` (slot picked by first-stage init from `bootloader_control` in misc, exported as `ro.boot.slot_suffix`; unsuffixed super; the metadata's own `super` device skipped), made read-only so booting recovery never uses up a slot's tries. |
 
 ## 0001 — LUN path without a conversion
 
