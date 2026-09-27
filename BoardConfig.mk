@@ -62,6 +62,10 @@ BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
 # Recovery
 # mediatek-drm scans out XBGR8888 but not the RGBA8888 that ABGR_8888 requests.
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
+# Vendor is its own physical partition; otherwise the root skeleton gets a
+# vendor symlink that collides with recovery's vendor files. Recovery only.
+TARGET_COPY_OUT_VENDOR := vendor
+
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/fstab.mt8173
 BOARD_SUPPRESS_SECURE_ERASE := true
 TARGET_INCREASES_COLDBOOT_TIMEOUT := true

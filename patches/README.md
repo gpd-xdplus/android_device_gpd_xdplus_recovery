@@ -14,6 +14,8 @@ git -C <target-repo> apply --check --reverse <patch>
 | `0002-theme-drop-navbar-settings-and-twrp-app.patch` | `bootable/recovery` (TeamWin, `android-11`) | Drops dead UI from the shared theme pages: navbar settings, and the TWRP app installer. |
 | `0003-bootable_recovery-report-ORS-wipe-and-format-failures.patch` | `bootable/recovery` (TeamWin, `android-11`) | A scripted `twrp wipe` / `twrp format` reported success unconditionally; the return value was discarded. |
 | `0004-minuitwrp-drm-fall-back-to-a-blocking-modeset.patch` | `bootable/recovery` (TeamWin, `android-11`) | Branch `android-11-612` only: on the 6.12 kernel the first page flip is refused with EBUSY and minui crashed. |
+| `0005-system_core-fs_mgr-super-partition-from-device-tree.patch` | `system/core` (AOSP, `android-11`) | Branch `android-11-612` only: `fs_mgr_get_super_partition_name()` read `super_partition` from the command line only; the retrofit `super` on `system` is named in the DTB's `/firmware/android` because LK has no room on the command line. Same change as the ROM tree's `0060`. |
+| `0006-system_core-fs_mgr-map-logical-partitions-writable.patch` | `system/core` (AOSP, `android-11`) | Branch `android-11-612` only: logical partitions are mapped read-write whatever their metadata attribute, so recovery can edit the retrofit `system` in place as before. Same change as the ROM tree's `0062`. |
 
 ## 0001 — LUN path without a conversion
 

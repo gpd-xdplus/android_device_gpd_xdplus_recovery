@@ -1,0 +1,40 @@
+From f5aa1fa1691e540b99f1f81883cf37668521174b Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Ant=C3=B3nio=20Sarmento?= <Keyaku@users.noreply.github.com>
+Date: Sun, 27 Sep 2026 00:56:36 +0100
+Subject: [PATCH] fs_mgr: map logical partitions writable (TWRP patch 0006)
+
+Every logical partition is marked read-only in the super metadata, so recovery mapped system read-only and could not write it in place. This device has no verity and edits /system in place from recovery, as it did on the physical partition before the retrofit super.
+
+Changes:
+- Create dm-linear tables for logical partitions read-write regardless of LP_PARTITION_ATTR_READONLY.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Change-Id: I5b002d9ff3ff33f0c65190cad20b8b3943f53903
+---
+ fs_mgr/fs_mgr_dm_linear.cpp | 10 ++++------
+ 1 file changed, 4 insertions(+), 6 deletions(-)
+
+diff --git a/fs_mgr/fs_mgr_dm_linear.cpp b/fs_mgr/fs_mgr_dm_linear.cpp
+index 9046132..11403dc 100644
+--- a/fs_mgr/fs_mgr_dm_linear.cpp
++++ b/fs_mgr/fs_mgr_dm_linear.cpp
+@@ -121,12 +121,10 @@ bool CreateDmTableInternal(const CreateLogicalPartitionParams& params, DmTable*
+         }
+         sector += extent.num_sectors;
+     }
+-    if (params.partition->attributes & LP_PARTITION_ATTR_READONLY) {
+-        table->set_readonly(true);
+-    }
+-    if (params.force_writable) {
+-        table->set_readonly(false);
+-    }
++    // Mapped writable whatever the attribute: without verity, /system is
++    // remounted in place like the physical partition it replaced.
++    (void)params.force_writable;
++    table->set_readonly(false);
+     return true;
+ }
+ 
+-- 
+2.55.0
+

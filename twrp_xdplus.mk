@@ -14,6 +14,9 @@ $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 # TWRP itself
 $(call inherit-product, vendor/twrp/config/common.mk)
 
+# Retrofit super on the system partition, named by the DTB.
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
 PRODUCT_DEVICE := xdplus
 PRODUCT_NAME := twrp_xdplus
 PRODUCT_BRAND := GPD
