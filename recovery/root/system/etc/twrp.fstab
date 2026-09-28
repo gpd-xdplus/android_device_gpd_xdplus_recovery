@@ -1,4 +1,6 @@
 /system ext4 system flags=display="System";logical
+/system_ext ext4 system_ext flags=display="System_ext";logical;backup=1
+/product ext4 product flags=display="Product";logical;backup=1
 /vendor ext4 /dev/block/platform/mtk-msdc.0/11230000.MSDC0/by-name/vendor flags=display="Vendor";backup=1;wipeingui
 /boot emmc /dev/block/platform/mtk-msdc.0/11230000.MSDC0/by-name/boot
 /cache ext4 /dev/block/platform/mtk-msdc.0/11230000.MSDC0/by-name/cache
