@@ -54,18 +54,18 @@ BOARD_HAS_LARGE_FILESYSTEM := true
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USES_MKE2FS := true
 
-# Virtual A/B on the ROM: system_a/system_b in a launch-style super on the
-# physical system partition, slot read from misc (patch 0007). Boot is single.
+# Virtual A/B on the ROM: every logical partition slotted in a launch-style
+# super, slot read from misc (patch 0007). Boot is single.
 AB_OTA_UPDATER := true
-AB_OTA_PARTITIONS := system
+AB_OTA_PARTITIONS := system system_ext product vendor
 BOARD_USES_RECOVERY_AS_BOOT := false
 BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
 
 # Recovery
 # mediatek-drm scans out XBGR8888 but not the RGBA8888 that ABGR_8888 requests.
 TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
-# Vendor is its own physical partition; otherwise the root skeleton gets a
-# vendor symlink that collides with recovery's vendor files. Recovery only.
+# Vendor is its own partition; otherwise the root skeleton gets a vendor
+# symlink that collides with recovery's vendor files. Recovery only.
 TARGET_COPY_OUT_VENDOR := vendor
 
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/fstab.mt8173
