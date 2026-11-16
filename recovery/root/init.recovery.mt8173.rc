@@ -1,29 +1,6 @@
 on init
 #	TWRP reads this to unmap snapshot devices along with the logical partitions.
     setprop ro.virtual_ab.enabled true
-#	fake to CDP case
-#	write /sys/module/musb_hdrc/parameters/musb_skip_charge_detect 1
-
-# 	set battery thread free
-    write /sys/class/android_usb/android0/enable 0
-    write /sys/class/android_usb/android0/idVendor 0E8D
-    write /sys/class/android_usb/android0/idProduct 2008
-    write /sys/class/android_usb/android0/functions mtp
-    write /sys/class/android_usb/android0/enable 1
-
-#	make this twice to keep following action not race with batyery thread
-    write /sys/class/android_usb/android0/enable 0
-    write /sys/class/android_usb/android0/idVendor 0E8D
-    write /sys/class/android_usb/android0/idProduct 2008
-    write /sys/class/android_usb/android0/functions mtp
-    write /sys/class/android_usb/android0/enable 1
-
-# 	distinguish USB shoulde connect or not by this, CDP vs SDP
-	write /sys/devices/platform/mt_usb/cmode 2
-
-on property:ro.debuggable=1
-# 	restore cmode to normal for making USB enumeration
-	write /sys/devices/platform/mt_usb/cmode 1
 
 on fs
 #	The recovery kernel exposes by-name under /dev/block/platform/soc/11230000.mmc,
@@ -46,4 +23,43 @@ on init
 service xd612-wdt /system/bin/sh /xd612/wdt.sh
     user root
     group root
+    seclabel u:r:recovery:s0
+
+# Decryption: OP-TEE's supplicant and the keymaster and gatekeeper services,
+# started by tee.sh once their TA store is reachable. They run as system, as in
+# Android, so whatever they write to the store keeps Android's ownership.
+on boot
+    start xd.tee-gate
+
+service xd.tee-gate /system/bin/sh /xd612/tee.sh
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:recovery:s0
+
+service xd.tee-supplicant-meta /system/bin/tee-supplicant -f /metadata/tee
+    user system
+    group system
+    disabled
+    seclabel u:r:recovery:s0
+
+service xd.tee-supplicant-data /system/bin/tee-supplicant -f /data/vendor_de/tee
+    user system
+    group system
+    disabled
+    seclabel u:r:recovery:s0
+
+service xd.keymaster-3-0 /system/bin/android.hardware.keymaster@3.0-service.optee
+    interface android.hardware.keymaster@3.0::IKeymasterDevice default
+    user system
+    group system
+    disabled
+    seclabel u:r:recovery:s0
+
+service xd.gatekeeper-1-0 /system/bin/android.hardware.gatekeeper@1.0-service.optee
+    interface android.hardware.gatekeeper@1.0::IGatekeeper default
+    user system
+    group system
+    disabled
     seclabel u:r:recovery:s0

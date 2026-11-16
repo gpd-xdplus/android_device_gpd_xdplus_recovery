@@ -1,6 +1,6 @@
 # Patches against trees outside this repo
 
-A fresh checkout of the TWRP base gets none of these automatically. Apply them after `repo sync`, or the build fails.
+These target the `twrp-14.1` base (branch `android-14`). A fresh checkout of the TWRP base gets none of these automatically. Apply them after `repo sync`, or the build fails.
 
 Verify a patch is still applied with a reverse check rather than by reading the source:
 
@@ -10,13 +10,16 @@ git -C <target-repo> apply --check --reverse <patch>
 
 | Patch | Target repo | Why |
 |---|---|---|
-| `0001-bootable_recovery-tolerate-a-LUN-path-without-a-conversion.patch` | `bootable/recovery` (TeamWin, `android-11`) | Build fix, needed by any device whose mass-storage LUN path contains no `%d`. |
-| `0002-theme-drop-navbar-settings-and-twrp-app.patch` | `bootable/recovery` (TeamWin, `android-11`) | Drops dead UI from the shared theme pages: navbar settings, and the TWRP app installer. |
-| `0003-bootable_recovery-report-ORS-wipe-and-format-failures.patch` | `bootable/recovery` (TeamWin, `android-11`) | A scripted `twrp wipe` / `twrp format` reported success unconditionally; the return value was discarded. |
-| `0004-minuitwrp-drm-fall-back-to-a-blocking-modeset.patch` | `bootable/recovery` (TeamWin, `android-11`) | Branch `android-11-612` only: on the 6.12 kernel the first page flip is refused with EBUSY and minui crashed. |
-| `0005-system_core-fs_mgr-super-partition-from-device-tree.patch` | `system/core` (AOSP, `android-11`) | Branch `android-11-612` only: `fs_mgr_get_super_partition_name()` read `super_partition` from the command line only; the retrofit `super` on `system` is named in the DTB's `/firmware/android` because LK has no room on the command line. Same change as the ROM tree's `0060`. |
-| `0006-system_core-fs_mgr-map-logical-partitions-writable.patch` | `system/core` (AOSP, `android-11`) | Branch `android-11-612` only: logical partitions are mapped read-write whatever their metadata attribute, so recovery can edit the retrofit `system` in place as before. Same change as the ROM tree's `0062`. |
-| `0007-system_core-ab-slot-from-misc-read-only.patch` | `system/core` (AOSP, `android-11`) | Branch `android-11-612` only: the ROM tree's `0064` (slot picked by first-stage init from `bootloader_control` in misc, exported as `ro.boot.slot_suffix`; unsuffixed super; the metadata's own `super` device skipped), made read-only so booting recovery never uses up a slot's tries. |
+| `0001-bootable_recovery-tolerate-a-LUN-path-without-a-conversion.patch` | `bootable/recovery` (TeamWin) | Build fix, needed by any device whose mass-storage LUN path contains no `%d`. |
+| `0002-theme-drop-navbar-settings-and-twrp-app.patch` | `bootable/recovery` (TeamWin) | Drops dead UI from the shared theme pages: navbar settings, and the TWRP app installer. |
+| `0003-bootable_recovery-report-ORS-wipe-and-format-failures.patch` | `bootable/recovery` (TeamWin) | A scripted `twrp wipe` / `twrp format` reported success unconditionally; the return value was discarded. |
+| `0004-minuitwrp-drm-fall-back-to-a-blocking-modeset.patch` | `bootable/recovery` (TeamWin) | On the 6.12 kernel the first page flip is refused with EBUSY and minui crashed. |
+| `0006-system_core-fs_mgr-map-logical-partitions-writable.patch` | `system/core` (AOSP) | Logical partitions are mapped read-write whatever their metadata attribute, so recovery can edit `system` and `vendor` in place. Same change as the ROM tree's `0062`. |
+| `0007-system_core-ab-slot-from-misc-read-only.patch` | `system/core` (AOSP) | The ROM tree's `0064` (slot picked by first-stage init from `bootloader_control` in misc, exported as `ro.boot.slot_suffix`; unsuffixed super; the metadata's own `super` device skipped), made read-only so booting recovery never uses up a slot's tries. |
+| `0008-optee_client-soong-build.patch` | `external/optee_client` (`3.20.0`) | `libteec` and `tee-supplicant` build with Soong. Same change as the ROM tree's `0083`. |
+| `0009-bootable_recovery-openaes-isaac-with-prototypes.patch` | `bootable/recovery` (TeamWin) | The bundled ISAAC generator was K&R C, which the Android 14 clang refuses; encrypted backups need it. |
+| `0010-bootable_recovery-libtar-fscrypt-policy-at-build-time.patch` | `bootable/recovery` (TeamWin) | Reverts `97b84991` and `f15d7384`: their counterparts (`libfscrypttwrp`, the policy helpers) never reached the android-14.1 vold or extras, so no crypto build compiled. The policy version is `TW_USE_FSCRYPT_POLICY` again. |
+| `0011-bootable_recovery-crypto-against-the-android-14.1-vold.patch` | `bootable/recovery` (TeamWin) | That vold has no full-disk-encryption helpers left: FDE paths build only with `TW_INCLUDE_FDE`, the decrypted `userdata` device is removed through libdm, and the static vold's libraries are linked. |
 
 ## 0001 — LUN path without a conversion
 

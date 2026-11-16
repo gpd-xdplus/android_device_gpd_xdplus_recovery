@@ -1,0 +1,120 @@
+From 8efaa06a89d2a4621c39f706676724e4553bccb4 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Ant=C3=B3nio=20Sarmento?= <Keyaku@users.noreply.github.com>
+Date: Mon, 16 Nov 2026 23:21:10 +0000
+Subject: [PATCH] Build crypto against the android-14.1 vold
+
+That vold no longer has the full-disk-encryption helpers (cryptfs footer, password type and check, crypto block device removal) and its static library needs libsysutils, libasync_safe and libboot_control_client. FDE paths build only with TW_INCLUDE_FDE; the metadata-encryption device is removed through libdm.
+
+Change-Id: I742e21c96d4a4f1ab6033d5b77c98cebff73a22d
+---
+ Android.mk           |  2 +-
+ libtar/Android.mk    |  3 ++-
+ partition.cpp        |  7 ++++++-
+ partitionmanager.cpp | 10 ++++++++++
+ 4 files changed, 19 insertions(+), 3 deletions(-)
+
+diff --git a/Android.mk b/Android.mk
+index 78b94308..a8921b7d 100755
+--- a/Android.mk
++++ b/Android.mk
+@@ -329,7 +329,7 @@ ifneq ($(TW_LOAD_VENDOR_MODULES),)
+ endif
+ ifeq ($(TW_INCLUDE_CRYPTO), true)
+     LOCAL_CFLAGS += -DTW_INCLUDE_CRYPTO -DUSE_FSCRYPT -Wno-macro-redefined
+-    LOCAL_SHARED_LIBRARIES += libgpt_twrp
++    LOCAL_SHARED_LIBRARIES += libgpt_twrp libsysutils
+     LOCAL_C_INCLUDES += external/boringssl/src/include bootable/recovery/crypto
+     TW_INCLUDE_CRYPTO_FBE := true
+     LOCAL_CFLAGS += -DTW_INCLUDE_FBE
+diff --git a/libtar/Android.mk b/libtar/Android.mk
+index fac37725..d565537f 100755
+--- a/libtar/Android.mk
++++ b/libtar/Android.mk
+@@ -14,7 +14,8 @@ LOCAL_C_INCLUDES += external/libselinux/include
+ LOCAL_SHARED_LIBRARIES += libselinux
+ 
+ ifeq ($(TW_INCLUDE_CRYPTO_FBE), true)
+-    LOCAL_STATIC_LIBRARIES += libvold libscrypt_static
++    LOCAL_STATIC_LIBRARIES += libvold libscrypt_static libasync_safe
++    LOCAL_SHARED_LIBRARIES += libboot_control_client libsysutils
+     LOCAL_SHARED_LIBRARIES +=  \
+         android.hardware.boot@1.0 \
+         android.hardware.confirmationui@1.0 \
+diff --git a/partition.cpp b/partition.cpp
+index 8c53567e..95a05dcb 100755
+--- a/partition.cpp
++++ b/partition.cpp
+@@ -53,6 +53,7 @@
+ 	// #include "crypto/fde/cryptfs.h"
+ 	#include "cryptfs.h"
+ 	#include "Decrypt.h"
++	#include <libdm/dm.h>
+ #endif
+ extern "C" {
+ 	#include "mtdutils/mtdutils.h"
+@@ -708,6 +709,7 @@ void TWPartition::Setup_Data_Partition(bool Display_Error) {
+ 	} else if (!Mount(false)) {
+ 		if (Is_Present) {
+ 			if (Key_Directory.empty()) {
++#ifdef TW_INCLUDE_FDE
+ 				set_partition_data(Use_Original_Path ? Original_Path.c_str() : Actual_Block_Device.c_str(), Crypto_Key_Location.c_str());
+ 				if (cryptfs_check_footer() == 0) {
+ 					Is_Encrypted = true;
+@@ -724,6 +726,9 @@ void TWPartition::Setup_Data_Partition(bool Display_Error) {
+ 				} else {
+ 					gui_err("mount_data_footer=Could not mount /data and unable to find crypto footer.");
+ 				}
++#else
++				gui_err("mount_data_footer=Could not mount /data and unable to find crypto footer.");
++#endif
+ 			} else {
+ 				Is_Encrypted = true;
+ 				Is_Decrypted = false;
+@@ -2160,7 +2165,7 @@ bool TWPartition::Wipe_Encryption() {
+ 	if (!UnMount(true))
+ 		return false;
+ 	if (Is_Decrypted && !Decrypted_Block_Device.empty()) {
+-		if (delete_crypto_blk_dev((char*)("userdata")) != 0) {
++		if (!android::dm::DeviceMapper::Instance().DeleteDeviceIfExists("userdata")) {
+ 			LOGERR("Error deleting crypto block device, continuing anyway.\n");
+ 		}
+ 	}
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+index 1128fab9..11a77f58 100755
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -629,6 +629,10 @@ void TWPartitionManager::Decrypt_Data() {
+ 				}
+ 			}
+ 		} else {
++#ifndef TW_INCLUDE_FDE
++			LOGINFO("FBE setup failed; this build has no FDE.\n");
++		}
++#else
+ 			LOGINFO("FBE setup failed. Trying FDE...\n");
+ 			Set_Crypto_State();
+ 			Set_Crypto_Type("block");
+@@ -646,6 +650,7 @@ void TWPartitionManager::Decrypt_Data() {
+ 				DataManager::SetValue("tw_crypto_pwtype_0", password_type);
+ 			}
+ 		}
++#endif
+ 	}
+ 	if (Decrypt_Data && (!Decrypt_Data->Is_Encrypted || Decrypt_Data->Is_Decrypted)) {
+ 		Decrypt_Adopted();
+@@ -2184,7 +2189,12 @@ int TWPartitionManager::Decrypt_Device(string Password, int user_id) {
+ 		// Child process
+ 		char cPassword[255];
+ 		strcpy(cPassword, Password.c_str());
++#ifdef TW_INCLUDE_FDE
+ 		int ret = cryptfs_check_passwd(cPassword);
++#else
++		(void)cPassword;
++		int ret = -1;
++#endif
+ 		exit(ret);
+ 	} else {
+ 		// Parent
+-- 
+2.56.1
+

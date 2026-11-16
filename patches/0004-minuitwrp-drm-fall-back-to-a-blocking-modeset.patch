@@ -1,33 +1,38 @@
-From: GPD XD+ TWRP device tree
-Subject: [PATCH] minuitwrp: fall back to a blocking modeset when a flip is refused
+From c3553bfe45dd9ed7ed147ec6d9542515cbdb34f9 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Ant=C3=B3nio=20Sarmento?= <Keyaku@users.noreply.github.com>
+Date: Mon, 16 Nov 2026 22:40:26 +0000
+Subject: [PATCH] minuitwrp: drm: fall back to a blocking modeset
 
-On the mainline 6.12 kernel mediatek-drm is an atomic driver, and the legacy
-page flip minui issues right after its initial SetCrtc is refused with EBUSY
-while that commit is still in flight. drm_flip() then returned NULL and the
-caller dereferenced it, so recovery segfaulted and restarted every 5 s.
-Show the buffer with a blocking SetCrtc instead, and keep the draw surface
-if even that fails.
+On the 6.12 kernel mediatek-drm is atomic and refuses the first page flip with EBUSY while the initial modeset is in flight; drm_flip() returned NULL and recovery crashed. Show the buffer with a blocking drmModeSetCrtc instead, and keep the draw surface if even that fails.
+
+Change-Id: I096bb5ff6e5a04dda2f7099899b3ab7c6090ed9f
+---
+ minuitwrp/graphics_drm.cpp | 12 ++++++++++--
+ 1 file changed, 10 insertions(+), 2 deletions(-)
 
 diff --git a/minuitwrp/graphics_drm.cpp b/minuitwrp/graphics_drm.cpp
-index 2b94dda..4d0c5c0 100644
+index a02613f..2055b89 100644
 --- a/minuitwrp/graphics_drm.cpp
 +++ b/minuitwrp/graphics_drm.cpp
-@@ -489,8 +489,16 @@ static GRSurface* drm_flip(minui_backend* backend __unused) {
-     ret = drmModePageFlip(drm_fd, main_monitor_crtc->crtc_id,
-                           drm_surfaces[current_buffer]->fb_id, 0, NULL);
-     if (ret < 0) {
--        printf("drmModePageFlip failed ret=%d\n", ret);
--        return NULL;
+@@ -498,8 +498,16 @@ static GRSurface* drm_flip(minui_backend* backend __unused) {
+ 
+     if (drmModePageFlip(drm_fd, main_monitor_crtc->crtc_id,
+                           drm_surfaces[current_buffer]->fb_id, DRM_MODE_PAGE_FLIP_EVENT, &ongoing_flip)) {
+-        printf("Failed to drmModePageFlip");
+-        return nullptr;
 +        /* Atomic drivers refuse a flip while the last commit is in flight;
 +         * a blocking modeset shows the buffer regardless. */
-+        ret = drmModeSetCrtc(drm_fd, main_monitor_crtc->crtc_id,
-+                             drm_surfaces[current_buffer]->fb_id, 0, 0,
-+                             &main_monitor_connector->connector_id, 1,
-+                             &main_monitor_crtc->mode);
-+        if (ret) {
-+            printf("drmModePageFlip and drmModeSetCrtc failed ret=%d\n", ret);
++        ongoing_flip = false;
++        if (drmModeSetCrtc(drm_fd, main_monitor_crtc->crtc_id,
++                           drm_surfaces[current_buffer]->fb_id, 0, 0,
++                           &main_monitor_connector->connector_id, 1,
++                           &main_monitor_crtc->mode)) {
++            printf("drmModePageFlip and drmModeSetCrtc failed\n");
 +            return draw_buf;
 +        }
      }
-     current_buffer = 1 - current_buffer;
-     return draw_buf;
+ 
+     while (ongoing_flip) {
+-- 
+2.56.1
+

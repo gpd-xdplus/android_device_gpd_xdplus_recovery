@@ -1,0 +1,57 @@
+From 16b6489f2654395174a5569a0228deff8cbd6433 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Ant=C3=B3nio=20Sarmento?= <Keyaku@users.noreply.github.com>
+Date: Mon, 16 Nov 2026 23:00:32 +0000
+Subject: [PATCH] openaes: ISAAC with prototypes
+
+The bundled ISAAC generator was K&R C, which the Android 14 clang refuses (deprecated-non-prototype is an error); encrypted backups need the library.
+
+Change-Id: I80a6a848cc95d02fbb0407d38d8df6a0d49f1e6d
+---
+ openaes/src/isaac/rand.c | 7 ++-----
+ openaes/src/isaac/rand.h | 4 ++--
+ 2 files changed, 4 insertions(+), 7 deletions(-)
+
+diff --git a/openaes/src/isaac/rand.c b/openaes/src/isaac/rand.c
+index 63babc7..ab8ef70 100644
+--- a/openaes/src/isaac/rand.c
++++ b/openaes/src/isaac/rand.c
+@@ -25,8 +25,7 @@ MODIFIED:
+   *(r++) = b = ind(mm,y>>RANDSIZL) + x; \
+ }
+ 
+-void     isaac(ctx)
+-randctx *ctx;
++void     isaac(randctx *ctx)
+ {
+    register ub4 a,b,x,y,*m,*mm,*m2,*r,*mend;
+    mm=ctx->randmem; r=ctx->randrsl;
+@@ -62,9 +61,7 @@ randctx *ctx;
+ }
+ 
+ /* if (flag==TRUE), then use the contents of randrsl[] to initialize mm[]. */
+-void randinit(ctx, flag)
+-randctx *ctx;
+-word     flag;
++void randinit(randctx *ctx, word flag)
+ {
+    word i;
+    ub4 a,b,c,d,e,f,g,h;
+diff --git a/openaes/src/isaac/rand.h b/openaes/src/isaac/rand.h
+index 73f6e3e..dbe12fe 100644
+--- a/openaes/src/isaac/rand.h
++++ b/openaes/src/isaac/rand.h
+@@ -36,9 +36,9 @@ typedef  struct randctx  randctx;
+  If (flag==TRUE), then use the contents of randrsl[0..RANDSIZ-1] as the seed.
+ ------------------------------------------------------------------------------
+ */
+-void randinit(/*_ randctx *r, word flag _*/);
++void randinit(randctx *r, word flag);
+ 
+-void isaac(/*_ randctx *r _*/);
++void isaac(randctx *r);
+ 
+ 
+ /*
+-- 
+2.56.1
+

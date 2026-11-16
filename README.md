@@ -14,10 +14,10 @@ Codename is **`xdplus`**, which is what the shipped recovery itself reports (`ro
 
 ## Building
 
-Base is the TWRP minimal AOSP manifest, Android 11 branch:
+Base is the TWRP minimal AOSP manifest, Android 14.1 branch, plus OP-TEE's client (`local_manifests/xdplus-recovery.xml`):
 
 ```bash
-repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-11
+repo init -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b twrp-14.1
 repo sync
 ```
 
@@ -26,7 +26,7 @@ Place this tree at `device/gpd/xdplus`, apply the patches in `patches/` (see `pa
 ```bash
 export ALLOW_MISSING_DEPENDENCIES=true
 source build/envsetup.sh
-lunch twrp_xdplus-eng
+lunch twrp_xdplus-ap2a-eng
 mka recoveryimage
 ```
 
@@ -38,7 +38,7 @@ Also, recommended `rm -rf out/target/product/xdplus` before every rebuild. Incre
 
 ### The kernel is not built here
 
-`TARGET_PREBUILT_KERNEL` points at `prebuilt/Image.gz-dtb`, which is gitignored. Copy in the `Image.gz-dtb` produced by the device's LineageOS 18.1 tree (kernel `3.18.79`) before building. Building the kernel from source inside the recovery tree is possible but pulls a second copy of the kernel and its toolchain into this checkout for no benefit. The ROM tree already builds it.
+`TARGET_PREBUILT_KERNEL` points at `prebuilt/612/Image.gz-dtb`, which is gitignored, with the touch module `prebuilt/612/edt-ft5x06.ko` built for the same kernel. Copy in the 6.12 `Image.gz-dtb` the LineageOS 23.2 build packs into its boot image (`BOOT/kernel` in its target-files) and that kernel's `edt-ft5x06.ko` before building. To decrypt a `/data` with metadata encryption the kernel needs `dm-default-key`. Building the kernel from source inside the recovery tree is possible but pulls a second copy of the kernel and its toolchain into this checkout for no benefit. The ROM tree already builds it.
 
 ## Flashing
 
@@ -74,7 +74,11 @@ The stock landscape theme is designed for a 1920×1200 coordinate space, which s
 
 Requires `patches/0001` against `bootable/recovery` — see `patches/README.md`.
 
-This tree targets the **`twrp-11` base (Android 11)**, matching the ROM it services; the branch is named `android-11` after that base.
+### Decryption
+
+The `android-14` branch decrypts the LineageOS 23.2 `/data`: FBE, and metadata encryption when the device's vendor fstab asks for it (TWRP takes `/data`'s options from that fstab, so one image serves both). The keys live in OP-TEE: the keymaster and gatekeeper services are built here from the ROM's own sources (`optee/`), with `libteec` and `tee-supplicant` from OP-TEE's client, and relinked into the ramdisk. `xd612/tee.sh` starts them only once their TA store is reachable (`/metadata/tee` on a metadata-encryption build, `/data/vendor_de/tee` otherwise): started earlier, the keymaster TA would create a new master key in RAM and nothing would decrypt. They run as `system`, as in Android, so the store keeps Android's ownership.
+
+This branch targets the **`twrp-14.1` base (Android 14)**, the newest TWRP base, for the LineageOS 23.2 (Android 16) ROM; `android-11` and `android-11-612` serve the LineageOS 18.1 ROM.
 
 ## Credits
 

@@ -2,13 +2,13 @@
 <!--
   Local manifest for the GPD XD+ recovery tree.
 
-  This belongs to the TWRP build tree (platform_manifest_twrp_aosp, twrp-11) —
+  This belongs to the TWRP build tree (platform_manifest_twrp_aosp, twrp-14.1) —
   NOT to the LineageOS tree. The two are separate repo checkouts, and a manifest
   only governs paths inside its own tree, so the ROM's kernel/device/vendor
   projects and this one cannot share a manifest.
 
   Unlike the ROM-side manifest, this one is ready to use: the project below is
-  already pushed. To activate, from the root of the twrp-11 checkout:
+  already pushed. To activate, from the root of the twrp-14.1 checkout:
 
       mkdir -p .repo/local_manifests
       cp device/gpd/xdplus/local_manifests/xdplus-recovery.xml .repo/local_manifests/
@@ -29,6 +29,14 @@
   <project path="device/gpd/xdplus"
            name="android_device_gpd_xdplus_recovery"
            remote="keyaku"
-           revision="refs/heads/android-11" />
+           revision="refs/heads/android-14" />
+
+  <!-- libteec and tee-supplicant for decryption; patches/0008 adds the Soong build. -->
+  <remote  name="optee"
+           fetch="https://github.com/OP-TEE" />
+  <project path="external/optee_client"
+           name="optee_client"
+           remote="optee"
+           revision="refs/tags/3.20.0" />
 
 </manifest>

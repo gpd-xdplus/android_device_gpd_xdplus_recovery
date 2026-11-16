@@ -6,7 +6,7 @@
 
 PRODUCT_RELEASE_NAME := xdplus
 
-# AOSP 11 removed embedded.mk; base.mk is the minimal product to inherit here.
+# base.mk is the minimal product to inherit here.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/base.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/languages_full.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
@@ -29,3 +29,9 @@ PRODUCT_MANUFACTURER := GPD
 # The 6.12 touch driver is a module; init.recovery.mt8173.rc loads it.
 PRODUCT_COPY_FILES += \
     device/gpd/xdplus/prebuilt/612/edt-ft5x06.ko:$(TARGET_COPY_OUT_RECOVERY)/root/xd612/edt-ft5x06.ko
+
+# The OP-TEE TAs, where tee-supplicant looks for them; the HALs are relinked
+# into /system (BoardConfig.mk).
+PRODUCT_COPY_FILES += \
+    device/gpd/xdplus/optee/ta/dba51a17-0563-11e7-93b1-6fa7b0071a51.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/optee_armtz/dba51a17-0563-11e7-93b1-6fa7b0071a51.ta \
+    device/gpd/xdplus/optee/ta/4d573443-6a56-4272-ac6f-2425af9ef9bb.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/optee_armtz/4d573443-6a56-4272-ac6f-2425af9ef9bb.ta

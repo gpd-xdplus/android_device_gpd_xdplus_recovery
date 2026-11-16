@@ -59,7 +59,6 @@ TARGET_USES_MKE2FS := true
 AB_OTA_UPDATER := true
 AB_OTA_PARTITIONS := system system_ext product vendor
 BOARD_USES_RECOVERY_AS_BOOT := false
-BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
 
 # Recovery
 # mediatek-drm scans out XBGR8888 but not the RGBA8888 that ABGR_8888 requests.
@@ -141,13 +140,33 @@ TW_DEFAULT_EXTERNAL_STORAGE := true
 # it starts in mtp,adb and the gadget stays down. adb only.
 TW_EXCLUDE_MTP := true
 
-# Crypto. ⚠️ The old comment here claimed this device uses neither FDE nor FBE.
-# That was true of the shipped ROM and is no longer a safe assumption: FBE v1
-# has been run on this device, and a recovery that cannot decrypt must at least
-# not WRITE to /data (see RECOVERY_SDCARD_ON_DATA above). Adding real decrypt
-# support means dragging keymaster/gatekeeper and the TEE blobs into the
-# recovery ramdisk; that stays a separate, deliberate piece of work.
-# TW_INCLUDE_CRYPTO is intentionally not defined here -- see CLAUDE.md.
+# Crypto: FBE, with metadata encryption when the vendor fstab asks for it (TWRP
+# takes /data's options from the device's own vendor fstab). Keys come from the
+# OP-TEE keymaster and gatekeeper, built here from the ROM's sources (optee/)
+# and started by xd612/tee.sh once their TA store is reachable.
+TW_INCLUDE_CRYPTO := true
+# TWRP's crypto still links the keystore2 AIDL libraries' ndk_platform variants.
+NEED_AIDL_NDK_PLATFORM_BACKEND := true
+# Backups record fscrypt policies of one version: 1 for the main line's FBE v1,
+# 2 for a metadata-encryption build (which also needs a kernel with dm-default-key).
+TW_USE_FSCRYPT_POLICY ?= 1
+TW_INCLUDE_FBE_METADATA_DECRYPT := true
+TARGET_RECOVERY_DEVICE_MODULES += \
+    android.hardware.keymaster@3.0-service.optee \
+    android.hardware.gatekeeper@1.0-service.optee \
+    tee-supplicant \
+    libteec
+TW_RECOVERY_ADDITIONAL_RELINK_BINARY_FILES += \
+    $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.keymaster@3.0-service.optee \
+    $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.gatekeeper@1.0-service.optee \
+    $(TARGET_OUT_VENDOR_EXECUTABLES)/tee-supplicant
+TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
+    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libteec.so \
+    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libkeymaster3device.so \
+    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libkeymaster_messages.so \
+    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libkeymaster_portable.so \
+    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libpuresoftkeymasterdevice.so \
+    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libsoft_attestation_cert.so
 # TW_EXCLUDE_ENCRYPTED_BACKUPS is gated the other way round; keep it set.
 TW_EXCLUDE_ENCRYPTED_BACKUPS := false
 
