@@ -34,13 +34,13 @@ TARGET_USES_64_BIT_BINDER := true
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/612/Image.gz-dtb
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
 
-# The 6.12 boot image's layout: ramdisk at 0x55000000, tags at 0x54000000, clear
-# of the larger kernel. The build appends buildvariant= itself; keep this short,
-# the bootloader truncates the command line it passes on.
+# The 6.12 boot image's layout: kernel at 0x48000000 (clear of LK at 0x41e00000),
+# ramdisk at 0x55000000, tags at 0x54000000. The build appends buildvariant=
+# itself; keep this short, the bootloader truncates the command line it passes on.
 BOARD_KERNEL_CMDLINE := mtk_wdt_early=15 printk.devkmsg=on panic=5 androidboot.selinux=permissive
 BOARD_KERNEL_BASE := 0x40078000
 BOARD_KERNEL_PAGESIZE := 2048
-BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x00008000 --ramdisk_offset 0x14f88000 \
+BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x07f88000 --ramdisk_offset 0x14f88000 \
     --second_offset 0x00e88000 --tags_offset 0x13f88000 --header_version 0
 
 # Partitions
