@@ -159,7 +159,8 @@ TARGET_RECOVERY_DEVICE_MODULES += \
 TW_RECOVERY_ADDITIONAL_RELINK_BINARY_FILES += \
     $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.keymaster@3.0-service.optee \
     $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.gatekeeper@1.0-service.optee \
-    $(TARGET_OUT_VENDOR_EXECUTABLES)/tee-supplicant
+    $(TARGET_OUT_VENDOR_EXECUTABLES)/tee-supplicant \
+    $(TARGET_OUT_SYSTEM_EXT_EXECUTABLES)/hwservicemanager
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libteec.so \
     $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libkeymaster3device.so \
