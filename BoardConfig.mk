@@ -195,6 +195,9 @@ TW_NO_EXFAT := false
 TW_NO_EXFAT_FUSE := false
 
 # Misc
+# logd + logcat in recovery: the crypto services log only there.
+TWRP_INCLUDE_LOGCAT := true
+TARGET_USES_LOGD := true
 TW_BRIGHTNESS_PATH := /sys/class/leds/lcd-backlight/brightness
 TW_DEFAULT_BRIGHTNESS := 128
 TW_CUSTOM_CPU_TEMP_PATH := /sys/devices/virtual/thermal/thermal_zone1/temp

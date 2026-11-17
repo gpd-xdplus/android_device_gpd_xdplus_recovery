@@ -1,7 +1,7 @@
-/system ext4 system flags=display="System";logical
-/system_ext ext4 system_ext flags=display="System_ext";logical;backup=1
-/product ext4 product flags=display="Product";logical;backup=1
-/vendor ext4 vendor flags=display="Vendor";logical;backup=1
+/system ext4 system flags=display="System";logical;fsflags=ro
+/system_ext ext4 system_ext flags=display="System_ext";logical;backup=1;fsflags=ro
+/product ext4 product flags=display="Product";logical;backup=1;fsflags=ro
+/vendor ext4 vendor flags=display="Vendor";logical;backup=1;fsflags=ro
 /boot emmc /dev/block/platform/mtk-msdc.0/11230000.MSDC0/by-name/boot
 /cache ext4 /dev/block/platform/mtk-msdc.0/11230000.MSDC0/by-name/xdlog flags=display="Log (xdlog)"
 /super emmc /dev/block/platform/mtk-msdc.0/11230000.MSDC0/by-name/super flags=display="Super (raw)";flashimg=1

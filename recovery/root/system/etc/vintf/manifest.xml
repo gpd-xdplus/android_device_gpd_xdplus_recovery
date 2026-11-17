@@ -1,0 +1,2 @@
+<!-- Empty framework manifest: libvintf reads the manifest/ fragments (keystore2) only when it exists. -->
+<manifest version="8.0" type="framework"/>
