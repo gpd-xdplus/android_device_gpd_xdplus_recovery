@@ -1,0 +1,32 @@
+//
+// SPDX-FileCopyrightText: 2026 António Sarmento
+// SPDX-License-Identifier: Apache-2.0
+//
+
+// Recovery's KeyMint service: the ROM's HAL (device/gpd/xdplus/optee/keymint
+// in the LineageOS 23.2 tree) on this tree's Android 14 kmr-hal.
+cc_library_static {
+    name: "libxdplus_keymint_channel",
+    vendor: true,
+    srcs: ["channel.c"],
+    include_dirs: ["device/gpd/xdplus/optee/keymint/include"],
+    shared_libs: ["libteec"],
+}
+
+rust_binary {
+    name: "android.hardware.security.keymint-service.xdplus",
+    srcs: ["src/main.rs"],
+    vendor: true,
+    relative_install_path: "hw",
+    rustlibs: [
+        "libandroid_logger",
+        "libbinder_rs",
+        "libkmr_hal",
+        "libkmr_wire",
+        "liblog_rust",
+        "librustutils",
+    ],
+    static_libs: ["libxdplus_keymint_channel"],
+    shared_libs: ["libteec"],
+    prefer_rlib: true,
+}

@@ -142,8 +142,8 @@ TW_EXCLUDE_MTP := true
 
 # Crypto: FBE, with metadata encryption when the vendor fstab asks for it (TWRP
 # takes /data's options from the device's own vendor fstab). Keys come from the
-# OP-TEE keymaster and gatekeeper, built here from the ROM's sources (optee/)
-# and started by xd612/tee.sh once their TA store is reachable.
+# OP-TEE KeyMint (the ROM's HAL on this tree's kmr-hal) and gatekeeper, built
+# here (optee/) and started by xd612/tee.sh once their TA store is reachable.
 TW_INCLUDE_CRYPTO := true
 # TWRP's crypto still links the keystore2 AIDL libraries' ndk_platform variants.
 NEED_AIDL_NDK_PLATFORM_BACKEND := true
@@ -152,22 +152,17 @@ NEED_AIDL_NDK_PLATFORM_BACKEND := true
 TW_USE_FSCRYPT_POLICY ?= 1
 TW_INCLUDE_FBE_METADATA_DECRYPT := true
 TARGET_RECOVERY_DEVICE_MODULES += \
-    android.hardware.keymaster@3.0-service.optee \
+    android.hardware.security.keymint-service.xdplus \
     android.hardware.gatekeeper@1.0-service.optee \
     tee-supplicant \
     libteec
 TW_RECOVERY_ADDITIONAL_RELINK_BINARY_FILES += \
-    $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.keymaster@3.0-service.optee \
+    $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.security.keymint-service.xdplus \
     $(TARGET_OUT_VENDOR_EXECUTABLES)/hw/android.hardware.gatekeeper@1.0-service.optee \
     $(TARGET_OUT_VENDOR_EXECUTABLES)/tee-supplicant \
     $(TARGET_OUT_SYSTEM_EXT_EXECUTABLES)/hwservicemanager
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
-    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libteec.so \
-    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libkeymaster3device.so \
-    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libkeymaster_messages.so \
-    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libkeymaster_portable.so \
-    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libpuresoftkeymasterdevice.so \
-    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libsoft_attestation_cert.so
+    $(TARGET_OUT_VENDOR_SHARED_LIBRARIES)/libteec.so
 # recovery and libtar link these, but the base's copy list misses them.
 TW_RECOVERY_ADDITIONAL_RELINK_LIBRARY_FILES += \
     $(TARGET_OUT_SHARED_LIBRARIES)/libsysutils.so \

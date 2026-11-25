@@ -33,5 +33,5 @@ PRODUCT_COPY_FILES += \
 # The OP-TEE TAs, where tee-supplicant looks for them; the HALs are relinked
 # into /system (BoardConfig.mk).
 PRODUCT_COPY_FILES += \
-    device/gpd/xdplus/optee/ta/dba51a17-0563-11e7-93b1-6fa7b0071a51.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/optee_armtz/dba51a17-0563-11e7-93b1-6fa7b0071a51.ta \
+    device/gpd/xdplus/optee/ta/015b5768-b9dd-4266-a144-b5cefce30450.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/optee_armtz/015b5768-b9dd-4266-a144-b5cefce30450.ta \
     device/gpd/xdplus/optee/ta/4d573443-6a56-4272-ac6f-2425af9ef9bb.ta:$(TARGET_COPY_OUT_RECOVERY)/root/vendor/lib/optee_armtz/4d573443-6a56-4272-ac6f-2425af9ef9bb.ta

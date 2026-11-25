@@ -25,7 +25,7 @@ service xd612-wdt /system/bin/sh /xd612/wdt.sh
     group root
     seclabel u:r:recovery:s0
 
-# Decryption: OP-TEE's supplicant and the keymaster and gatekeeper services,
+# Decryption: OP-TEE's supplicant and the KeyMint and gatekeeper services,
 # started by tee.sh once their TA store is reachable. They run as system, as in
 # Android, so whatever they write to the store keeps Android's ownership.
 on boot
@@ -50,8 +50,8 @@ service xd.tee-supplicant-data /system/bin/tee-supplicant -f /data/vendor_de/tee
     disabled
     seclabel u:r:recovery:s0
 
-service xd.keymaster-3-0 /system/bin/android.hardware.keymaster@3.0-service.optee
-    interface android.hardware.keymaster@3.0::IKeymasterDevice default
+service xd.keymint /system/bin/android.hardware.security.keymint-service.xdplus
+    interface aidl android.hardware.security.keymint.IKeyMintDevice/default
     user system
     group system
     disabled
