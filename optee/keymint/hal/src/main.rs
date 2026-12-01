@@ -18,12 +18,12 @@ const XDKM_MAX_MSG: usize = 64 * 1024;
 const TEEC_ERROR_TARGET_DEAD: u32 = 0xffff_3024;
 // What Android's HAL reported to the TA. Keys are bound to those versions;
 // reporting TWRP's own would refuse them, and higher ones would upgrade them
-// past Android's reach.
-const HAL_INFO_FILE: &str = "/data/vendor_de/keymint/halinfo";
+// past Android's reach. /metadata on a metadata-encryption build.
+const HAL_INFO_FILES: [&str; 2] = ["/metadata/keymint/halinfo", "/data/vendor_de/keymint/halinfo"];
 
 /// Android's (os_version, os_patchlevel, vendor_patchlevel, boot_patchlevel).
 fn android_info() -> Option<(u32, u32, u32, u32)> {
-    let s = std::fs::read_to_string(HAL_INFO_FILE).ok()?;
+    let s = HAL_INFO_FILES.iter().find_map(|f| std::fs::read_to_string(f).ok())?;
     let v: Vec<u32> = s.split_whitespace().filter_map(|x| x.parse().ok()).collect();
     (v.len() == 4).then(|| (v[0], v[1], v[2], v[3]))
 }
@@ -144,7 +144,7 @@ fn hal_info(ch: &mut TeeChannel) -> Result<(), String> {
         Some((v, p, vp, _)) => {
             req = SetHalInfoRequest { os_version: v, os_patchlevel: p, vendor_patchlevel: vp };
         }
-        None => error!("no {HAL_INFO_FILE}: reporting recovery's own versions"),
+        None => error!("no {HAL_INFO_FILES:?}: reporting recovery's own versions"),
     }
     info!("HAL->TA: environment info is {req:?}");
     send(ch, PerformOpReq::SetHalInfo(req))?;
