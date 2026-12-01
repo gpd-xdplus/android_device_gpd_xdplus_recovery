@@ -1,0 +1,30 @@
+diff --git a/partition.cpp b/partition.cpp
+index 8c53567e..78227931 100755
+--- a/partition.cpp
++++ b/partition.cpp
+@@ -29,6 +29,8 @@
+ #include <dirent.h>
+ #include <fcntl.h>
+ #include <iostream>
++#include <fstream>
++#include <vector>
+ #include <libgen.h>
+ #include <zlib.h>
+ #include <sstream>
+@@ -1736,6 +1743,16 @@ bool TWPartition::UnMount(bool Display_Error) {
+ 		if (!Symlink_Mount_Point.empty())
+ 			umount(Symlink_Mount_Point.c_str());
+ 
++		// Mounts below this one (vold binds /data/data on /data/user/0) keep it busy.
++		std::vector<std::string> below;
++		std::ifstream mounts("/proc/mounts");
++		std::string dev, dir, rest;
++		while (mounts >> dev >> dir && std::getline(mounts, rest))
++			if (dir.compare(0, Mount_Point.size() + 1, Mount_Point + "/") == 0)
++				below.push_back(dir);
++		for (auto it = below.rbegin(); it != below.rend(); ++it)
++			umount(it->c_str());
++
+ 		umount(Mount_Point.c_str());
+ 		if (Is_Mounted()) {
+ 			if (Display_Error)
