@@ -15,6 +15,9 @@ on fs
 on early-init
     setprop sys.usb.configfs 1
     setprop sys.usb.controller 11271000.usb
+#	No console restore when recovery closes the display: on Android that
+#	modeset could hang or reset the SoC on the way down.
+    write /sys/module/drm_kms_helper/parameters/fbdev_emulation 0
 
 on init
     insmod /xd612/edt-ft5x06.ko
