@@ -1,0 +1,14 @@
+diff --git a/partitionmanager.cpp b/partitionmanager.cpp
+--- a/partitionmanager.cpp
++++ b/partitionmanager.cpp
+@@ -2414,7 +2414,9 @@
+ 	UnMount_By_Path (Get_Android_Root_Path(), true);
+ 	Partition = Find_Partition_By_Path ("/product");
+ 	if (Partition != NULL) UnMount_By_Path("/product", false);
+-	if (!datamedia)
++	// An unlocked FBE /data stays mounted: fscrypt v2 keys go with the mount.
++	Partition = Find_Partition_By_Path ("/data");
++	if (!datamedia && !(Partition != NULL && Partition->Is_FBE && Partition->Is_Decrypted))
+ 		UnMount_By_Path("/data", true);
+ 
+ 	Partition = Find_Partition_By_Path ("/boot");
