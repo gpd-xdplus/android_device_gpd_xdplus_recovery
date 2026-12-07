@@ -2,7 +2,7 @@
 
 Recovery device tree for the GPD XD+ / XD Plus, a MediaTek MT8176 (MT8173 platform, PowerVR GX6250) handheld.
 
-It belongs to the [`Keyaku/gpd-xdplus-customrom`](https://github.com/Keyaku/gpd-xdplus-customrom) project — the LineageOS 18.1 port for this device. That repository is where installation, flashing and the rest of the ROM are documented; this one is only the recovery.
+It belongs to the [`gpd-xdplus/gpd-xdplus-customrom`](https://github.com/gpd-xdplus/gpd-xdplus-customrom) project — the LineageOS 18.1 port for this device. That repository is where installation, flashing and the rest of the ROM are documented; this one is only the recovery.
 
 ## Why this tree exists
 
@@ -49,7 +49,7 @@ Go through practical habits as always:
 - Keep a copy of the current recovery partition — it is the fastest way back, and much quicker than going through the preloader.
 - Flash recovery on its own, confirm the device still boots, then reboot into the new recovery to test it.
 
-The full flashing procedure for this device — including recovery — is documented in the umbrella ROM repository, [`Keyaku/gpd-xdplus-customrom`](https://github.com/Keyaku/gpd-xdplus-customrom), which is the right place to follow along from.
+The full flashing procedure for this device — including recovery — is documented in the umbrella ROM repository, [`gpd-xdplus/gpd-xdplus-customrom`](https://github.com/gpd-xdplus/gpd-xdplus-customrom), which is the right place to follow along from.
 
 ## Status
 
