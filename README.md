@@ -38,7 +38,7 @@ Also, recommended `rm -rf out/target/product/xdplus` before every rebuild. Incre
 
 ### The kernel is not built here
 
-`TARGET_PREBUILT_KERNEL` points at `prebuilt/612/Image.gz-dtb`, which is gitignored, with the touch module `prebuilt/612/edt-ft5x06.ko` built for the same kernel. Copy in the 6.12 `Image.gz-dtb` the LineageOS 23.2 build packs into its boot image (`BOOT/kernel` in its target-files) and that kernel's `edt-ft5x06.ko` before building. To decrypt a `/data` with metadata encryption the kernel needs `dm-default-key`. Building the kernel from source inside the recovery tree is possible but pulls a second copy of the kernel and its toolchain into this checkout for no benefit. The ROM tree already builds it.
+`TARGET_PREBUILT_KERNEL` points at `prebuilt/612/Image.gz-dtb`, which is gitignored, with the touch module `prebuilt/612/edt-ft5x06.ko` built for the same kernel. Copy in the 6.12 `Image.gz-dtb` the LineageOS 23.2 build packs into its boot image (`BOOT/kernel` in its target-files) and that kernel's `edt-ft5x06.ko` before building, plus the GPU firmware `rogue_4.40.2.51_v1.fw` from the ROM's vendor tree (`proprietary/ramdisk/lib/firmware/powervr/`; Imagination's redistributable firmware, `LICENSE.powervr`), which the kernel loads from the recovery ramdisk. To decrypt a `/data` with metadata encryption the kernel needs `dm-default-key`. Building the kernel from source inside the recovery tree is possible but pulls a second copy of the kernel and its toolchain into this checkout for no benefit. The ROM tree already builds it.
 
 ## Flashing
 

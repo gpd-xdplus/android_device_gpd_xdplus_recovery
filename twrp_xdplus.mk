@@ -30,6 +30,11 @@ PRODUCT_MANUFACTURER := GPD
 PRODUCT_COPY_FILES += \
     device/gpd/xdplus/prebuilt/612/edt-ft5x06.ko:$(TARGET_COPY_OUT_RECOVERY)/root/xd612/edt-ft5x06.ko
 
+# The GPU firmware the built-in powervr driver loads at probe, from the ROM's
+# vendor tree (copied in like the kernel).
+PRODUCT_COPY_FILES += \
+    device/gpd/xdplus/prebuilt/612/rogue_4.40.2.51_v1.fw:$(TARGET_COPY_OUT_RECOVERY)/root/lib/firmware/powervr/rogue_4.40.2.51_v1.fw
+
 # The OP-TEE TAs, where tee-supplicant looks for them; the HALs are relinked
 # into /system (BoardConfig.mk).
 PRODUCT_COPY_FILES += \
