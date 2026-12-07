@@ -23,12 +23,12 @@
 -->
 <manifest>
 
-  <remote  name="keyaku"
-           fetch="https://github.com/Keyaku" />
+  <remote  name="gpd-xdplus"
+           fetch="https://github.com/gpd-xdplus" />
 
   <project path="device/gpd/xdplus"
            name="android_device_gpd_xdplus_recovery"
-           remote="keyaku"
+           remote="gpd-xdplus"
            revision="refs/heads/android-14" />
 
   <!-- libteec and tee-supplicant for decryption; patches/0008 adds the Soong build. -->
